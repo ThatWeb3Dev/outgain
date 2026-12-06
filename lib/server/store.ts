@@ -179,7 +179,11 @@ export function store(): Store {
   if (!g.__outgainStore) {
     g.__outgainStore =
       config.supabaseUrl && config.supabaseKey
-        ? new SupabaseStore(createClient(config.supabaseUrl, config.supabaseKey, { auth: { persistSession: false } }))
+        ? new SupabaseStore(createClient(config.supabaseUrl, config.supabaseKey, {
+          auth: { persistSession: false },
+          // Next.js caches fetch() on the server by default; game state must always be read fresh
+          global: { fetch: (input: any, init?: any) => fetch(input, { ...init, cache: 'no-store' }) },
+        }))
         : new FileStore();
   }
   return g.__outgainStore;
