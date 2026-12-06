@@ -1,42 +1,47 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { api } from '@/lib/client/api';
+import type { Challenge } from '@/lib/game';
 import { useApp } from './providers';
 import { Avatar, Spinner } from './ui';
 import { Logo } from './logo';
 import { ThemeToggle } from './theme';
 
 const NAV = [
-  { href: '/', label: 'Arena' },
+  { href: '/open', label: 'Open challenges' },
+  { href: '/live', label: 'Live' },
+  { href: '/my', label: 'My challenges' },
   { href: '/how-to-play', label: 'How to play' },
-  { href: '/assets', label: 'Assets' },
   { href: '/vision', label: 'Vision' },
-];
+]
 
 export function Header() {
   const path = usePathname();
   const { profile, ready, openConnect, signOut, balance, signingIn, config, getTestUsdt, fauceting } = useApp();
   const [menu, setMenu] = useState(false);
-  const isActive = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
+  const isActive = (href: string) => path.startsWith(href);
+  const claimable = useClaimable(profile?.wallet ?? null);
   return (
     <header className="sticky top-0 z-40 px-3 pt-3">
       <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 rounded-xl border border-mist/70 bg-paper/85 px-3 backdrop-blur-md sm:px-4">
         <Logo />
-        <nav className="mx-auto hidden items-center gap-1 md:flex" aria-label="Main">
+        <nav className="mx-auto hidden items-center gap-0.5 lg:flex" aria-label="Main">
           {NAV.map((n) => (
             <Link key={n.href} href={n.href} aria-current={isActive(n.href) ? 'page' : undefined}
               className={`rounded-lg px-3 py-1.5 text-[14px] transition-colors ${isActive(n.href) ? 'bg-haze text-ink' : 'text-steel hover:text-ink'}`}>
               {n.label}
+              {n.href === '/my' && claimable > 0 && <span className="ml-1.5 rounded-full bg-gain px-1.5 py-px text-[11px] font-medium text-white tabular-nums">{claimable}</span>}
             </Link>
           ))}
         </nav>
-        <div className="ml-auto flex items-center gap-1.5 md:ml-0">
+        <div className="ml-auto flex items-center gap-1.5 lg:ml-0">
           <ThemeToggle />
           {profile && (
             <button onClick={getTestUsdt} disabled={fauceting}
               title={config?.escrow.mode === 'onchain' ? 'Mints 100 devnet test USDC to your wallet' : 'Adds 100 test USDC to your balance'}
-              className="hidden items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] hover:bg-haze lg:flex">
+              className="hidden items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] hover:bg-haze xl:flex">
               <span className="font-mono tabular-nums">{balance == null ? '…' : balance.toFixed(2)} USDC</span>
               <span className="text-slate">{fauceting ? <Spinner /> : '+ test USDC'}</span>
             </button>
@@ -69,11 +74,30 @@ export function Header() {
           </Link>
         </div>
       </div>
-      <nav className="no-scrollbar mx-auto mt-2 flex max-w-6xl gap-1 overflow-x-auto md:hidden" aria-label="Main mobile">
+      <nav className="no-scrollbar mx-auto mt-2 flex max-w-6xl gap-1 overflow-x-auto lg:hidden" aria-label="Main mobile">
         {NAV.map((n) => (
-          <Link key={n.href} href={n.href} className={`whitespace-nowrap rounded-lg px-3 py-1 text-[13px] ${isActive(n.href) ? 'bg-paper text-ink' : 'text-steel'}`}>{n.label}</Link>
+          <Link key={n.href} href={n.href} className={`whitespace-nowrap rounded-lg px-3 py-1 text-[13px] ${isActive(n.href) ? 'bg-paper text-ink' : 'text-steel'}`}>{n.label}{n.href === '/my' && claimable > 0 ? ` (${claimable})` : ''}</Link>
         ))}
       </nav>
     </header>
   );
+}
+
+/** Number of finished challenges with a payout the player has not claimed yet. */
+function useClaimable(wallet: string | null) {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (!wallet) return setN(0);
+    let alive = true;
+    const load = () => api<{ challenges: Challenge[] }>(`/api/challenges?wallet=${wallet}&status=settled&limit=100`)
+      .then((r) => alive && setN(r.challenges.filter((c) => {
+        const mine = c.creator === wallet;
+        return ((mine ? c.creator_payout : c.opponent_payout) ?? 0) > 0 && !(mine ? c.creator_claimed : c.opponent_claimed);
+      }).length))
+      .catch(() => {});
+    load();
+    const t = setInterval(load, 20000);
+    return () => { alive = false; clearInterval(t); };
+  }, [wallet]);
+  return n;
 }
