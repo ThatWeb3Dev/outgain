@@ -37,7 +37,9 @@ Most people make their first crypto trade alone, with money they can't afford to
 4. **Race.** When the second player joins, both baskets lock and start prices are recorded from Pyth. A live race bar and chart track the score.
 5. **Settle and claim.** At the end time Outgain reads Pyth prices for that exact second, settles automatically, and each player claims their payout from **My challenges**.
 
-![New challenge](docs/screenshots/new-challenge.png)
+| Open challenges | Building a basket to join |
+|---|---|
+| ![Open challenges](docs/screenshots/open-challenges.png) | ![Join with a basket](docs/screenshots/join-basket.png) |
 
 ### Two modes
 
@@ -51,7 +53,9 @@ Score: `basket value = Σ allocation × end price / start price`. The bigger bas
 
 ![Live race](docs/screenshots/live-race.png)
 
-![Both baskets](docs/screenshots/baskets.png)
+| Waiting for an opponent | Result and claim |
+|---|---|
+| ![Waiting for an opponent](docs/screenshots/waiting.png) | ![Result](docs/screenshots/result.png) |
 
 ## Why Solana
 
