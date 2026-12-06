@@ -1,85 +1,109 @@
-# Outgain
+<p align="center">
+  <img src="app/apple-icon.png" width="72" alt="Outgain logo" />
+</p>
 
-1v1 crypto basket challenges on Solana. Pick five coins, split a $1,000 basket between them, stake $5–$100 in USDC and race one other trader for 1, 6, 12 or 24 hours. The bigger basket at the end wins.
+<h1 align="center">Outgain</h1>
 
-Built for the Solana **Perps & Prediction Markets** hackathon (consumer / social trading).
+<p align="center">
+  <b>Pick five coins. Outgain one person.</b><br />
+  1v1 crypto basket challenges on Solana, settled with Pyth prices.
+</p>
+
+<p align="center">
+  <a href="https://outgain-six.vercel.app"><b>Live demo</b></a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#run-it-yourself">Run it yourself</a>
+</p>
+
+![Outgain home](docs/screenshots/home.png)
+
+## What it is
+
+Outgain turns crypto trading into a match between two people. Each player builds a basket of five coins from 120+ assets (majors, Solana tokens, DeFi, AI and memecoins) and splits $1,000 between them. Both put up the same USDC stake and pick a clock: 1, 6, 12 or 24 hours. When time runs out, the basket that grew more wins.
+
+Built for the Solana **Perps & Prediction Markets** hackathon (consumer track). Everything in this repo was built during the hackathon.
+
+> The live demo runs on **Solana devnet**. Connect Phantom or Solflare on devnet and tap **Get 100 test USDC**. The faucet also sends a little devnet SOL for fees.
+
+## Why
+
+Most people make their first crypto trade alone, with money they can't afford to lose and no feedback beyond a number going up or down. Fantasy sports taught millions of people a better habit: research, pick a team, put a little on it, and test your judgement against someone else. Outgain brings that format to crypto.
 
 ## How it works
 
-- **Log in with Phantom or Solflare.** The wallet signs one message (no transaction). That creates your profile.
-- **Create a challenge.** Choose 5 coins (majors and memecoins), split $1,000 between them, pick a stake (5/10/25/50/100 USDC) and a duration. The challenge appears in the Arena.
-- **Hidden until joined.** Other players see the stake, duration and "You may win" amount, but not your basket. You see each other's baskets once they join.
-- **Cancel any time before someone joins** and get your full stake back.
-- **The clock starts when the opponent joins.** Start prices are recorded then. Baskets are locked and the challenge cannot be cancelled.
-- **Settlement** uses Pyth prices at the exact end timestamp. Settlement runs the next time anyone opens the challenge after the clock runs out.
-- **Claim.** Each player claims their payout from the challenge page.
+1. **Connect a wallet.** Phantom or Solflare signs one Sign-In With Solana message and a profile is created. No email, no password.
+2. **Build a basket.** Five coins, $1,000 split in $10 steps. Every asset has a price chart one tap away.
+3. **Post or accept a challenge.** Stake $5 to $100 USDC. The creator's basket stays sealed until someone joins, so picks can't be copied. The creator can cancel for a full refund until then.
+4. **Race.** When the second player joins, both baskets lock and start prices are recorded from Pyth. A live race bar and chart track the score.
+5. **Settle and claim.** At the end time Outgain reads Pyth prices for that exact second, settles automatically, and each player claims their payout from **My challenges**.
 
-### Payout
+![New challenge](docs/screenshots/new-challenge.png)
 
-For a stake `S` per side:
+### Two modes
 
-| | Formula | $5 stake |
+| | Classic | Mayhem |
 |---|---|---|
-| Winner | `S + 80% × (50% × S)` | $7.00 |
-| Loser | `50% × S` (claimable) | $2.50 |
-| Platform fee | `20% × (50% × S)` | $0.50 |
-| Tie | both get `S` back | $5.00 each |
+| Winner gets | stake + 80% of the loser's at-risk half ($7.00 on $5) | 1.8× the stake ($9.00 on $5) |
+| Loser gets back | half the stake ($2.50 on $5) | nothing |
+| Tie | full refund | full refund |
 
-The scoring rule: `basket value = Σ allocation × end price / start price`.
+Score: `basket value = Σ allocation × end price / start price`. The bigger basket at the bell wins.
 
-### Additions beyond the brief
+![Live race](docs/screenshots/live-race.png)
 
-- 127 assets across Majors, Solana, DeFi, AI, Gaming and Memecoins, with logos (only those with a live Pyth feed are shown)
-- Price chart popup for every asset (1D / 7D / 1M / 3M, Pyth Benchmarks with CoinGecko fallback), from the basket builder and the Assets page
-- Light and dark mode (follows the system, toggle in the header)
+![Both baskets](docs/screenshots/baskets.png)
 
-- Live race bar and race chart, per-coin moves, countdown
-- "Split evenly" and "Surprise me" in the basket builder, plus 24h change for reference
-- Profiles with an editable username, win rate, net result, win streak and history
-- Shareable challenge links, a test USDC faucet, and a 5-minute duration option for demos
-- Vision page
+## Why Solana
 
-## Run locally (no setup)
+- **Small stakes need tiny fees.** Stakes, refunds and payouts are real SPL token transfers that confirm in seconds for a fraction of a cent.
+- **Pyth decides every result**, from a public price feed both players can check.
+- **Wallets are accounts.** No sign-up forms, and every stake and payout has a Solana Explorer link.
+
+## What's in the box
+
+- Phantom and Solflare login with Sign-In With Solana
+- On-chain USDC escrow (devnet): stakes are signed in the player's wallet. The server verifies each transfer (mint, amount, sender, destination, single use) before accepting it, and pays out from the escrow vault
+- Pyth Hermes for live prices and Pyth Benchmarks for settlement, with fallbacks so a race never hangs
+- Sealed baskets, cancel and refund before join, automatic settlement, claims
+- Classic and Mayhem modes
+- My challenges dashboard: claim, live races, waiting challenges, history
+- 127 assets with logos, a chart popup for each, light and dark mode, original hero avatars for every wallet, how-to-play guide
+
+## Run it yourself
 
 ```bash
 npm install
-cp .env.example .env.local     # leave everything empty except PRICE_SOURCE if you are offline
+npm run dev            # demo mode: no setup, off-chain test balances, live Pyth prices
+```
+
+On-chain mode on devnet:
+
+```bash
+npm run setup:devnet   # creates the escrow vault and a 6-decimal test USDC mint, writes .env.devnet
+cp .env.devnet .env.local
 npm run dev
 ```
 
-Without Supabase or vault keys the app runs in **demo mode**. Data goes in `.data/db.json`, and stakes come from an off-chain test balance that you top up with "Get test USDC". Prices still come live from Pyth. Set `PRICE_SOURCE=mock` to work offline.
-
-## Deploy (Vercel + Supabase + devnet escrow)
-
-1. **Supabase:** create a project, open SQL Editor and run `supabase/schema.sql`. Copy the project URL and the `service_role` key.
-2. **Devnet escrow:** run `npm run setup:devnet`. It creates a vault keypair, a 6-decimal test USDC mint (the vault is its mint authority) and the vault token account, then saves every env var into `.env.devnet`. If the airdrop is rate limited, fund the printed vault address at https://faucet.solana.com and run the printed command.
-3. **Vercel:** import the GitHub repo and add these env vars:
-   - `SESSION_SECRET` (random, e.g. `openssl rand -hex 32`)
-   - `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`
-   - `VAULT_SECRET_KEY`, `NEXT_PUBLIC_USDC_MINT`, `NEXT_PUBLIC_RPC_URL`, `NEXT_PUBLIC_CLUSTER=devnet`
-   - `PRICE_SOURCE=pyth`, `NEXT_PUBLIC_ENABLE_5M=true` (optional)
-
-With vault keys set, the app switches to **onchain mode**. Stakes are real devnet SPL `transferChecked` transactions signed in the player's wallet. The server verifies each one (mint, amount, sender, destination, single use) before accepting it. Refunds and payouts are sent from the vault, and every one has an Explorer link. Players need a little devnet SOL for fees; test USDC comes from the faucet button.
-
-> Use a dedicated RPC (Helius, QuickNode) for `NEXT_PUBLIC_RPC_URL` if the public devnet endpoint rate-limits you.
-
-## Stack
-
-Next.js 14 (App Router), Tailwind, Solana wallet adapter (Phantom, Solflare), `@solana/web3.js` + `@solana/spl-token`, Pyth Hermes and Benchmarks APIs, CoinGecko (display only), Supabase Postgres. Type: Doto (dot-matrix), Geist, Geist Mono. Token logos: web3icons (MIT) with CoinGecko images as fallback.
+For production, run `supabase/schema.sql` in a Supabase project, then add the variables from `.env.devnet` plus `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to Vercel. `.env.example` lists every variable.
 
 ## Project map
 
 ```
-app/                 pages (Arena, /new, /c/[id], /u/[wallet], /assets, /how-to-play, /vision) and API routes
-components/          basket builder, race bar, race chart, payout preview, wallet modal
-lib/game.ts          rules shared by client and server: stakes, durations, payout, basket validation
-lib/server/          session auth, data store (file or Supabase), Pyth prices, escrow, settlement
+app/                 pages (home, /new, /c/[id], /my, /open, /live, /how-to-play, /vision) and API routes
+components/          basket builder, race bar, race chart, chart popup, hero avatars, wallet modal
+lib/game.ts          shared rules: stakes, durations, payouts, basket validation
+lib/server/          sign-in sessions, data store (Supabase or local file), Pyth prices, escrow, settlement
 supabase/schema.sql  database schema
-scripts/             devnet setup
+scripts/             devnet setup and Vercel env helper
 ```
 
-## Known limits (honest list for judges)
+## What's next
 
-- Escrow is a platform-controlled vault account, not yet an on-chain program. The vision page lists moving it into an Anchor program as the next step.
-- Settlement runs lazily when someone opens a challenge after it ends. A cron job can call `/api/challenges?status=live` to settle everything on a schedule.
-- Coins are limited to those with a Pyth USD feed, which reduces the risk of low-liquidity manipulation.
+- Move escrow from a platform vault into an Anchor program, so payouts follow code nobody can override
+- 10-player leagues with one entry fee
+- Challenges shareable as Solana Blinks on X and Telegram
+- Mainnet with real USDC, after a legal review
+
+## Built with
+
+Next.js, Tailwind, Solana wallet adapter, @solana/web3.js, @solana/spl-token, Pyth Network, Supabase, Vercel. Token logos from [web3icons](https://github.com/0xa3k5/web3icons) (MIT) with CoinGecko images as fallback. Fonts: Geist and Geist Mono.
