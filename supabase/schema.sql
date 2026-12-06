@@ -62,6 +62,11 @@ begin
   return nb;
 end $$;
 
+-- the server talks to these tables with the service_role key
+grant usage on schema public to service_role;
+grant all on all tables in schema public to service_role;
+grant execute on function add_balance(text, numeric) to service_role;
+
 alter table profiles   enable row level security;
 alter table challenges enable row level security;
 alter table payments   enable row level security;
