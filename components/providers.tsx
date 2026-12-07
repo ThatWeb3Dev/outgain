@@ -9,7 +9,7 @@ const ConnectionProvider = CP as unknown as React.FC<{ endpoint: string; childre
 const WalletProvider = WP as unknown as React.FC<{ wallets: any[]; autoConnect?: boolean; children: React.ReactNode }>;
 import { PhantomWalletAdapter } from '@solana/wallet-adapter-phantom';
 import { SolflareWalletAdapter } from '@solana/wallet-adapter-solflare';
-import { PublicKey, Transaction } from '@solana/web3.js';
+import { ComputeBudgetProgram, PublicKey, TransactionMessage, VersionedTransaction } from '@solana/web3.js';
 import { createTransferCheckedInstruction, getAssociatedTokenAddressSync } from '@solana/spl-token';
 import type { Profile } from '@/lib/game';
 import { api, type AppConfig } from '@/lib/client/api';
@@ -55,7 +55,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
 }
 
 function AppProvider({ children }: { children: React.ReactNode }) {
-  const { publicKey, connected, signMessage, sendTransaction, disconnect } = useWallet();
+  const { publicKey, connected, signMessage, signTransaction, disconnect } = useWallet();
   const { connection } = useConnection();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [ready, setReady] = useState(false);
@@ -165,17 +165,36 @@ function AppProvider({ children }: { children: React.ReactNode }) {
       if (have < amount) throw new Error(`You need ${amount} test USDC but have ${have.toFixed(2)}. Tap “Get 100 test USDC” first.`);
       const sol = await connection.getBalance(publicKey).catch(() => 0);
       if (sol < 10_000) throw new Error('Your wallet needs a little devnet SOL for the network fee. Tap “Get 100 test USDC”, which also sends some SOL.');
-      const tx = new Transaction().add(
-        createTransferCheckedInstruction(from, mint, new PublicKey(esc.vaultAta), publicKey, BigInt(Math.round(amount * 10 ** esc.decimals)), esc.decimals),
-      );
+      if (!signTransaction) throw new Error('This wallet cannot sign transactions. Use Phantom or Solflare.');
+
+      // Built the way Phantom recommends, so its safety check can simulate it:
+      // a v0 transaction, one signer, explicit compute limits, simulated on our RPC first,
+      // signed by the wallet and sent through our own devnet RPC.
       const latest = await connection.getLatestBlockhash('confirmed');
-      tx.recentBlockhash = latest.blockhash;
-      tx.feePayer = publicKey;
-      const sig = await sendTransaction(tx, connection);
-      await connection.confirmTransaction({ signature: sig, ...latest }, 'confirmed');
+      const message = new TransactionMessage({
+        payerKey: publicKey,
+        recentBlockhash: latest.blockhash,
+        instructions: [
+          ComputeBudgetProgram.setComputeUnitLimit({ units: 40_000 }),
+          ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 10_000 }),
+          createTransferCheckedInstruction(from, mint, new PublicKey(esc.vaultAta), publicKey, BigInt(Math.round(amount * 10 ** esc.decimals)), esc.decimals),
+        ],
+      }).compileToV0Message();
+      const tx = new VersionedTransaction(message);
+
+      const sim = await connection.simulateTransaction(tx, { sigVerify: false, commitment: 'confirmed' });
+      if (sim.value.err) {
+        console.warn('[outgain] stake simulation failed', sim.value.err, sim.value.logs);
+        throw new Error('The stake transaction would fail on devnet. Refresh your balance and try again.');
+      }
+
+      const signed = await signTransaction(tx);
+      const sig = await connection.sendRawTransaction(signed.serialize(), { skipPreflight: false, preflightCommitment: 'confirmed', maxRetries: 3 });
+      const res = await connection.confirmTransaction({ signature: sig, ...latest }, 'confirmed');
+      if (res.value.err) throw new Error('The stake transaction failed on-chain. Nothing was taken; try again.');
       return sig;
     },
-    [config, publicKey, connected, profile, connection, sendTransaction],
+    [config, publicKey, connected, profile, connection, signTransaction],
   );
 
   const value: Ctx = { profile, setProfile, ready, config, balance, refreshBalance, openConnect, signIn, signOut, signingIn, requireAuth, payStake, getTestUsdt, fauceting };

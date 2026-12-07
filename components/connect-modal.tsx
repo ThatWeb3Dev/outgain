@@ -47,6 +47,9 @@ export function ConnectModal({ open, onClose }: { open: boolean; onClose: () => 
             );
           })}
         </ul>
+        <p className="mt-4 rounded-xl bg-haze px-3 py-2.5 text-[13px] text-steel">
+          Outgain runs on Solana <b className="font-medium text-ink">devnet</b>. In Phantom, open Settings, Developer Settings, turn on Testnet Mode and pick Solana Devnet.
+        </p>
         <button onClick={onClose} className="mt-5 w-full rounded-full py-2.5 text-[15px] text-slate hover:text-ink">Not now</button>
       </div>
     </div>
