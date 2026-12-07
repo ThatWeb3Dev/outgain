@@ -10,9 +10,10 @@
 </p>
 
 <p align="center">
-  <a href="https://outgain-six.vercel.app"><b>Live demo</b></a> ·
+  <a href="https://outgain.app"><b>Live demo</b></a> ·
   <a href="#how-it-works">How it works</a> ·
-  <a href="#run-it-yourself">Run it yourself</a>
+  <a href="#run-it-yourself">Run it yourself</a> ·
+  <a href="https://x.com/UseOutgain">X / Twitter</a>
 </p>
 
 ![Outgain home](docs/screenshots/home.png)

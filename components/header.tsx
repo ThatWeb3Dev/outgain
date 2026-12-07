@@ -8,6 +8,7 @@ import { useApp } from './providers';
 import { Avatar, Spinner } from './ui';
 import { Logo } from './logo';
 import { ThemeToggle } from './theme';
+import { XLink } from './x-link';
 
 const NAV = [
   { href: '/open', label: 'Open challenges' },
@@ -37,6 +38,7 @@ export function Header() {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-1.5 lg:ml-0">
+          <XLink className="hidden h-9 w-9 justify-center rounded-lg text-steel hover:bg-haze hover:text-ink sm:inline-flex" />
           <ThemeToggle />
           {profile && (
             <button onClick={getTestUsdt} disabled={fauceting}
